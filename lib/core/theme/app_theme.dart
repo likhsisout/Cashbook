@@ -57,7 +57,7 @@ class AppTheme {
     required Color card,
     required bool dark,
   }) {
-    return ThemeData(
+    final theme = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
@@ -170,6 +170,37 @@ class AppTheme {
           color: dark ? const Color(0xFF96A19D) : const Color(0xFF6F7774),
         ),
       ),
+    );
+
+    // Tabular figures keep amounts aligned and stop totals from shifting
+    // width as digits change.
+    return theme.copyWith(
+      textTheme: _withTabularFigures(theme.textTheme),
+      primaryTextTheme: _withTabularFigures(theme.primaryTextTheme),
+    );
+  }
+
+  static TextTheme _withTabularFigures(TextTheme base) {
+    const features = [FontFeature.tabularFigures()];
+    TextStyle? apply(TextStyle? style) =>
+        style?.copyWith(fontFeatures: features);
+
+    return base.copyWith(
+      displayLarge: apply(base.displayLarge),
+      displayMedium: apply(base.displayMedium),
+      displaySmall: apply(base.displaySmall),
+      headlineLarge: apply(base.headlineLarge),
+      headlineMedium: apply(base.headlineMedium),
+      headlineSmall: apply(base.headlineSmall),
+      titleLarge: apply(base.titleLarge),
+      titleMedium: apply(base.titleMedium),
+      titleSmall: apply(base.titleSmall),
+      bodyLarge: apply(base.bodyLarge),
+      bodyMedium: apply(base.bodyMedium),
+      bodySmall: apply(base.bodySmall),
+      labelLarge: apply(base.labelLarge),
+      labelMedium: apply(base.labelMedium),
+      labelSmall: apply(base.labelSmall),
     );
   }
 }

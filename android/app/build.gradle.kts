@@ -25,11 +25,26 @@ android {
         versionName = flutter.versionName
     }
 
+    // Permanent release key. Its SHA-1 is registered as an Android OAuth client
+    // in Google Cloud Console; signing with any other key breaks Google Sign-In
+    // and blocks in-place upgrades. The keystore file is git-ignored.
+    val releaseKeystore = file("cashbook.keystore")
+    signingConfigs {
+        if (releaseKeystore.exists()) {
+            create("release") {
+                storeFile = releaseKeystore
+                storePassword = "android"
+                keyAlias = "androiddebugkey"
+                keyPassword = "android"
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Falls back to the debug key when the keystore is absent.
+            signingConfig = signingConfigs.findByName("release")
+                ?: signingConfigs.getByName("debug")
         }
     }
 }

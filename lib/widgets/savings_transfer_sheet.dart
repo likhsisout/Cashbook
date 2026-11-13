@@ -10,7 +10,6 @@ import 'smart_amount_field.dart';
 Future<bool?> showSavingsTransferSheet(
   BuildContext context, {
   required bool deposit,
-  required int availableBalance,
 }) {
   return showModalBottomSheet<bool>(
     context: context,
@@ -18,18 +17,15 @@ Future<bool?> showSavingsTransferSheet(
     showDragHandle: true,
     builder: (_) => _SavingsTransferSheet(
       deposit: deposit,
-      availableBalance: availableBalance,
     ),
   );
 }
 
 class _SavingsTransferSheet extends StatefulWidget {
   final bool deposit;
-  final int availableBalance;
 
   const _SavingsTransferSheet({
     required this.deposit,
-    required this.availableBalance,
   });
 
   @override
@@ -56,11 +52,6 @@ class _SavingsTransferSheetState extends State<_SavingsTransferSheet> {
 
     if (amount <= 0) {
       _message('Enter a valid amount.');
-      return;
-    }
-
-    if (widget.deposit && amount > widget.availableBalance) {
-      _message('Not enough available balance.');
       return;
     }
 
@@ -96,7 +87,6 @@ class _SavingsTransferSheetState extends State<_SavingsTransferSheet> {
   @override
   Widget build(BuildContext context) {
     final savings = context.watch<SavingsProvider>();
-    final max = widget.deposit ? widget.availableBalance : savings.balance;
 
     return Padding(
       padding: EdgeInsets.fromLTRB(
@@ -115,7 +105,9 @@ class _SavingsTransferSheetState extends State<_SavingsTransferSheet> {
           ),
           const SizedBox(height: 5),
           Text(
-            'Available: ${MoneyFormatter.currency(max)}',
+            widget.deposit
+                ? 'Current Savings: ${MoneyFormatter.currency(savings.balance)}'
+                : 'Available in Savings: ${MoneyFormatter.currency(savings.balance)}',
             style: Theme.of(context).textTheme.bodySmall,
           ),
           const SizedBox(height: 18),
@@ -150,7 +142,7 @@ class _SavingsTransferSheetState extends State<_SavingsTransferSheet> {
                 _saving
                     ? 'Saving...'
                     : widget.deposit
-                    ? 'Reserve Money'
+                    ? 'Add to Savings'
                     : 'Withdraw',
               ),
             ),

@@ -30,7 +30,8 @@ void main() {
 
       expect(encrypted['app'], equals('CashBook'));
       expect(encrypted['format'], equals('encrypted_backup'));
-      expect(encrypted['cipher'], equals('aes-256-cbc'));
+      expect(encrypted['cipher'], equals('aes-256-gcm'));
+      expect(encrypted['version'], equals(2));
       expect(encrypted['ciphertext'], isNotEmpty);
       expect(BackupEncryptionService.isEncryptedBackup(encrypted), isTrue);
 
@@ -88,6 +89,44 @@ void main() {
         () => BackupEncryptionService.decryptJson(
           encryptedEnvelope: corrupted,
           password: 'Password123',
+        ),
+        throwsFormatException,
+      );
+    });
+
+    test('still opens a version 1 (AES-CBC) backup', () {
+      const legacy = <String, dynamic>{
+        'app': 'CashBook',
+        'format': 'encrypted_backup',
+        'version': 1,
+        'kdf': 'pbkdf2_sha256',
+        'iterations': 10000,
+        'salt': 'PR9mhK1n/pXPhjzT8mdD4w==',
+        'iv': 'pwje6Su/rJe95jchdLESAg==',
+        'cipher': 'aes-256-cbc',
+        'ciphertext':
+            'Gl44vN7fwlugZ84LBvwMCQ3NrLMI0CRBbfwMnrKx8+A9fjsiKOrChT78HZedEC310RW87HcF1AuGR4GE/1M7WA==',
+      };
+
+      final decrypted = BackupEncryptionService.decryptJson(
+        encryptedEnvelope: legacy,
+        password: 'OldPassword#1',
+      );
+      expect(decrypted['marker'], equals('legacy-v1'));
+    });
+
+    test('rejects a backup whose ciphertext was altered', () {
+      final encrypted = BackupEncryptionService.encryptJson(
+        payload: {'app': 'CashBook', 'amount': 100},
+        password: 'pw',
+      );
+      final raw = encrypted['ciphertext'] as String;
+      final flipped = raw.startsWith('A') ? 'B${raw.substring(1)}' : 'A${raw.substring(1)}';
+
+      expect(
+        () => BackupEncryptionService.decryptJson(
+          encryptedEnvelope: {...encrypted, 'ciphertext': flipped},
+          password: 'pw',
         ),
         throwsFormatException,
       );

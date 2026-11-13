@@ -60,13 +60,21 @@ class SecurityProvider extends ChangeNotifier {
     return true;
   }
 
-  Future<void> disableAppLock() async {
+  Future<bool> disableAppLock() async {
+    if (_appLockEnabled) {
+      final authenticated = await authenticate(
+        reason: 'Authenticate to turn off CashBook App Lock',
+      );
+      if (!authenticated) return false;
+    }
+
     _appLockEnabled = false;
     _isUnlocked = true;
     _message = null;
 
     await _databaseService.setSetting(_appLockKey, 'false');
     notifyListeners();
+    return true;
   }
 
   void lock() {

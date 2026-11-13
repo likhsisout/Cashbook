@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../core/theme/app_colors.dart';
 import '../providers/cloud_sync_provider.dart';
 import '../providers/recurring_provider.dart';
-import '../providers/savings_provider.dart';
 import '../providers/transaction_provider.dart';
 import '../screens/debt/debt_screen.dart';
 import '../screens/home/home_screen.dart';
@@ -162,14 +161,9 @@ class _MainNavigationState extends State<MainNavigation>
     }
 
     if (action == _QuickAction.savings) {
-      final transactions = context.read<TransactionProvider>();
-      final savings = context.read<SavingsProvider>();
-      final available = transactions.balance - savings.balance;
-
       final changed = await showSavingsTransferSheet(
         context,
         deposit: true,
-        availableBalance: available,
       );
 
       if (!mounted || changed != true) return;

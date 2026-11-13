@@ -34,6 +34,11 @@ class CloudSyncProvider extends ChangeNotifier {
   DateTime? _lastSyncTime;
   CloudBackupMetadata? _cloudMetadata;
   String? _errorMessage;
+  bool _autoSyncPaused = false;
+
+  /// True when auto-backup is holding back because a cloud backup exists that
+  /// this install has neither restored nor chosen to replace.
+  bool get autoSyncPaused => _autoSyncPaused;
 
   GoogleSignInAccount? get currentUser => _currentUser;
   String? get userEmail => _currentUser?.email ?? _savedEmail;
@@ -49,7 +54,9 @@ class CloudSyncProvider extends ChangeNotifier {
 
   Future<String?> getServerClientId() async {
     final saved = await _databaseService.getSetting(_serverClientIdKey);
-    if (saved != null && saved.trim().isNotEmpty) {
+    if (saved != null &&
+        saved.trim().isNotEmpty &&
+        !GoogleAuthConfig.retiredServerClientIds.contains(saved.trim())) {
       return saved.trim();
     }
     if (GoogleAuthConfig.defaultServerClientId.trim().isNotEmpty) {
@@ -104,9 +111,15 @@ class CloudSyncProvider extends ChangeNotifier {
   Future<bool> connectGoogleAccount({String? customServerClientId}) async {
     _errorMessage = null;
     try {
-      final clientId = customServerClientId ?? await getServerClientId();
-      if (customServerClientId != null && customServerClientId.isNotEmpty) {
-        await _databaseService.setSetting(_serverClientIdKey, customServerClientId.trim());
+      final custom = customServerClientId?.trim();
+      final useCustom = custom != null &&
+          custom.isNotEmpty &&
+          !GoogleAuthConfig.retiredServerClientIds.contains(custom);
+      final clientId = useCustom ? custom : await getServerClientId();
+      // Only persist a genuinely custom ID; saving the built-in default would
+      // pin this install to it after a later build changes the default.
+      if (useCustom && custom != GoogleAuthConfig.defaultServerClientId.trim()) {
+        await _databaseService.setSetting(_serverClientIdKey, custom);
       }
 
       final account = await _cloudSyncService.signIn(serverClientId: clientId);
@@ -124,12 +137,14 @@ class CloudSyncProvider extends ChangeNotifier {
           await _databaseService.setSetting(_userPhotoKey, account.photoUrl!);
         }
 
+        await fetchCloudMetadata();
         final autoSyncSetting = await _databaseService.getSetting(_autoSyncKey);
-        if (autoSyncSetting == null) {
-          // Enable auto-sync by default when user explicitly connects
+        if (autoSyncSetting == null && _cloudMetadata == null) {
+          // Enable auto-sync by default when the user explicitly connects,
+          // but only when there is no cloud backup it could overwrite. With
+          // one present the user picks Restore or Backup Now first.
           await setAutoSyncEnabled(true);
         }
-        await fetchCloudMetadata();
         notifyListeners();
         return true;
       }
@@ -138,6 +153,9 @@ class CloudSyncProvider extends ChangeNotifier {
       final str = e.toString();
       if (str.contains('serverClientId must be provided') || str.contains('clientConfigurationError')) {
         _errorMessage = 'OAuth Web Client ID is required to connect Google Drive on Android.';
+      } else if (str.contains('[28444]')) {
+        _errorMessage =
+            'Google Sign-In configuration error (Code 28444): Google Cloud Console has no matching setup for this build. Ensure the Web Client ID exists and an Android Client ID is registered for this package and SHA-1 fingerprint.';
       } else if (str.contains('[16]') || str.contains('reauth failed') || str.contains('DEVELOPER_ERROR')) {
         _errorMessage =
             'Google Sign-In configuration error (Code 16): Ensure your SHA-1 fingerprint is added as an Android Client ID and your email is in Test Users in Google Cloud Console.';
@@ -229,6 +247,7 @@ class CloudSyncProvider extends ChangeNotifier {
         _lastSyncTimeKey,
         _lastSyncTime!.toIso8601String(),
       );
+      _autoSyncPaused = false;
       return true;
     } catch (e) {
       _errorMessage = 'Cloud backup failed: $e';
@@ -261,6 +280,7 @@ class CloudSyncProvider extends ChangeNotifier {
       }
       await dataBackupService.restoreFromJsonMap(payload);
       _lastSyncTime = DateTime.now();
+      _autoSyncPaused = false;
       await _databaseService.setSetting(
         _lastSyncTimeKey,
         _lastSyncTime!.toIso8601String(),
@@ -304,6 +324,22 @@ class CloudSyncProvider extends ChangeNotifier {
         final clientId = await getServerClientId();
         _currentUser = await _cloudSyncService.signInSilently(serverClientId: clientId);
       }
+
+      // There is a single backup file and every upload replaces it. An
+      // install that has never synced must not silently replace a backup
+      // written by another install; the user decides with Restore or
+      // Backup Now, after which auto-sync carries on.
+      if (_lastSyncTime == null) {
+        final existing = await _cloudSyncService.getCloudBackupMetadata();
+        if (existing != null) {
+          _cloudMetadata = existing;
+          _autoSyncPaused = true;
+          notifyListeners();
+          return;
+        }
+      }
+      _autoSyncPaused = false;
+
       final payload = await dataBackupService.buildBackupPayload();
       final meta = await _cloudSyncService.uploadBackup(payload);
       _cloudMetadata = meta;

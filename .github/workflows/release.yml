@@ -32,7 +32,30 @@ jobs:
           cache: true
 
       - name: Install Dependencies
-        run: flutter pub get
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libsqlite3-dev
+          flutter pub get
+
+      # The release must be signed with the permanent key. Its SHA-1 is
+      # registered for Google Sign-In, and Android only installs an update
+      # signed with the same key as the installed app. Without the secret the
+      # build would fall back to a throwaway debug key, so stop instead.
+      - name: Restore Release Keystore
+        env:
+          CASHBOOK_KEYSTORE_BASE64: ${{ secrets.CASHBOOK_KEYSTORE_BASE64 }}
+          EXPECTED_SHA1: "01:D1:FE:DE:79:81:2C:DA:86:24:16:40:77:41:FD:9C:8F:D3:7E:A8"
+        run: |
+          if [ -z "$CASHBOOK_KEYSTORE_BASE64" ]; then
+            echo "::error::Repository secret CASHBOOK_KEYSTORE_BASE64 is not set. Refusing to build an unsigned-for-release APK."
+            exit 1
+          fi
+          echo "$CASHBOOK_KEYSTORE_BASE64" | base64 --decode > android/app/cashbook.keystore
+          ACTUAL_SHA1=$(keytool -list -v -keystore android/app/cashbook.keystore -storepass android | grep -m1 'SHA1:' | sed 's/.*SHA1: *//')
+          if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
+            echo "::error::Keystore fingerprint does not match the registered release key."
+            exit 1
+          fi
 
       - name: Run Static Analysis
         run: flutter analyze

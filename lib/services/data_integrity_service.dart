@@ -1,3 +1,4 @@
+import '../utils/money_formatter.dart';
 import 'database_service.dart';
 
 class DataIntegrityService {
@@ -94,7 +95,7 @@ class DataIntegrityService {
         DataIntegrityIssue(
           title: 'Savings balance is negative',
           detail:
-              'Savings history produces a balance of ৳${savingsBalance.abs()}.',
+              'Savings history produces a balance of ${MoneyFormatter.currency(savingsBalance)}.',
           severity: DataIntegritySeverity.critical,
         ),
       );
@@ -125,6 +126,24 @@ class DataIntegrityService {
           title: 'Invalid debt payments',
           detail:
               '$invalidPayments payment${invalidPayments == 1 ? '' : 's'} has an invalid amount.',
+          severity: DataIntegritySeverity.warning,
+        ),
+      );
+    }
+
+    final brokenPaymentLinks = await _count(
+      'SELECT COUNT(*) FROM debt_payments p WHERE '
+      '(p.transactionId IS NOT NULL AND NOT EXISTS '
+      '(SELECT 1 FROM transactions t WHERE t.id = p.transactionId)) OR '
+      '(p.savingsTransferId IS NOT NULL AND NOT EXISTS '
+      '(SELECT 1 FROM savings_transfers s WHERE s.id = p.savingsTransferId))',
+    );
+    if (brokenPaymentLinks > 0) {
+      issues.add(
+        DataIntegrityIssue(
+          title: 'Debt payments missing their cash entry',
+          detail:
+              '$brokenPaymentLinks payment${brokenPaymentLinks == 1 ? '' : 's'} points to a cash or savings entry that no longer exists.',
           severity: DataIntegritySeverity.warning,
         ),
       );

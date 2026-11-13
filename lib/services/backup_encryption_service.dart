@@ -7,8 +7,9 @@ import 'package:encrypt/encrypt.dart' as enc;
 
 class BackupEncryptionService {
   static const int _saltLength = 16;
-  static const int _ivLength = 16;
-  static const int _iterations = 10000;
+  static const int _gcmNonceLength = 12;
+  static const int _legacyIterations = 10000;
+  static const int _iterations = 210000;
   static const int _keyLength = 32;
 
   static Uint8List _generateRandomBytes(int length) {
@@ -18,7 +19,11 @@ class BackupEncryptionService {
     );
   }
 
-  static Uint8List _deriveKey(String password, Uint8List salt) {
+  static Uint8List _deriveKey(
+    String password,
+    Uint8List salt,
+    int iterations,
+  ) {
     final passwordBytes = utf8.encode(password);
     var derivedKey = Uint8List(0);
     var blockIndex = 1;
@@ -35,7 +40,7 @@ class BackupEncryptionService {
       var u = Uint8List.fromList(hmac.convert(initialBlock).bytes);
       final block = Uint8List.fromList(u);
 
-      for (var i = 1; i < _iterations; i++) {
+      for (var i = 1; i < iterations; i++) {
         u = Uint8List.fromList(hmac.convert(u).bytes);
         for (var j = 0; j < block.length; j++) {
           block[j] ^= u[j];
@@ -58,24 +63,28 @@ class BackupEncryptionService {
   }) {
     final jsonString = jsonEncode(payload);
     final salt = _generateRandomBytes(_saltLength);
-    final ivBytes = _generateRandomBytes(_ivLength);
-    final keyBytes = _deriveKey(password, salt);
+    final ivBytes = _generateRandomBytes(_gcmNonceLength);
+    final keyBytes = _deriveKey(password, salt, _iterations);
 
     final key = enc.Key(keyBytes);
     final iv = enc.IV(ivBytes);
-    final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.cbc));
+    // GCM authenticates the data, so a wrong password or a tampered file is
+    // detected instead of producing garbage.
+    final encrypter = enc.Encrypter(
+      enc.AES(key, mode: enc.AESMode.gcm, padding: null),
+    );
 
     final encrypted = encrypter.encrypt(jsonString, iv: iv);
 
     return {
       'app': 'CashBook',
       'format': 'encrypted_backup',
-      'version': 1,
+      'version': 2,
       'kdf': 'pbkdf2_sha256',
       'iterations': _iterations,
       'salt': base64Encode(salt),
       'iv': base64Encode(ivBytes),
-      'cipher': 'aes-256-cbc',
+      'cipher': 'aes-256-gcm',
       'ciphertext': encrypted.base64,
     };
   }
@@ -93,10 +102,25 @@ class BackupEncryptionService {
     final ivBytes = base64Decode(encryptedEnvelope['iv'] as String);
     final ciphertext = encryptedEnvelope['ciphertext'] as String;
 
-    final keyBytes = _deriveKey(password, salt);
+    // Version 1 files (AES-CBC, 10,000 rounds) must keep opening.
+    final cipher = encryptedEnvelope['cipher'] as String? ?? 'aes-256-cbc';
+    final rawIterations = encryptedEnvelope['iterations'];
+    final iterations = rawIterations is int && rawIterations > 0
+        ? rawIterations
+        : _legacyIterations;
+    if (cipher != 'aes-256-cbc' && cipher != 'aes-256-gcm') {
+      throw const FormatException('Unsupported backup encryption.');
+    }
+    if (iterations > 5000000) {
+      throw const FormatException('Unsupported backup encryption.');
+    }
+
+    final keyBytes = _deriveKey(password, salt, iterations);
     final key = enc.Key(keyBytes);
     final iv = enc.IV(ivBytes);
-    final encrypter = enc.Encrypter(enc.AES(key, mode: enc.AESMode.cbc));
+    final encrypter = cipher == 'aes-256-gcm'
+        ? enc.Encrypter(enc.AES(key, mode: enc.AESMode.gcm, padding: null))
+        : enc.Encrypter(enc.AES(key, mode: enc.AESMode.cbc));
 
     try {
       final decrypted = encrypter.decrypt64(ciphertext, iv: iv);

@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cashbook/models/debt_payment_model.dart';
 import 'package:cashbook/models/transaction_model.dart';
 import 'package:cashbook/providers/transaction_provider.dart';
 import 'package:cashbook/services/database_service.dart';
@@ -6,6 +7,9 @@ import 'package:cashbook/services/database_service.dart';
 class FakeTransactionDbService implements DatabaseService {
   final List<CashTransaction> inMemoryTransactions = [];
   final Map<String, String> settings = {};
+
+  @override
+  Future<List<DebtPayment>> getDebtPayments() async => const [];
 
   @override
   Future<List<CashTransaction>> getTransactions() async {

@@ -1,38 +1,41 @@
-# 🚀 CashBook Release Notes - v1.8.2 (Build 86)
+# CashBook v2.0.0 (Build 98)
 
-**Release Date:** September 11, 2026  
-**Build Target:** Android (Release APK `CashBook-v1.8.2-build86.apk`)
+**Release date:** 14 November 2026
+**Download:** `CashBook-v2.0.0-build98.apk`
 
----
+CashBook v2.0.0 is a major milestone release delivering Google sign-in resolution, enterprise-grade AES-256-GCM backup encryption, debt-payment relational restore remapping, and bulletproof CSV import. Updating over an existing install keeps your data intact.
 
-## 🌟 What's New in v1.8.2
+## Fixed
 
-### 1. 📥 In-App Download Progress & Direct Native Installer
-- **Live Streaming Progress Bar**: Download releases directly within CashBook with animated progress, live speed calculation (`MB/s`), downloaded vs total megabytes display, and cancelability.
-- **Direct Package Installer Launch**: Automatically opens the native Android package installer when download finishes, with resilient fallback to the external browser if needed.
+- **Google sign-in works again.** Connecting a Google account for Drive backup failed with a configuration error. If the setup is ever wrong again, the app now says so plainly.
+- **Restore keeps debt payments linked.** After restoring a backup, a debt payment could point at the wrong cash entry, so editing or deleting the payment could remove an unrelated transaction.
+- **CSV import works.** Every import failed with a database error. Imports also reject impossible dates such as `25/25/2026` instead of silently changing them, and no longer drop the first row of a file that has no header.
+- **Deleting a month keeps debt-linked entries.** Cash entries that belong to a debt payment are no longer removed, which used to leave the debt marked as paid with no matching cash entry.
+- **Recurring entries on day 29-31** now fall on the last day of shorter months instead of being skipped.
+- **PDF reports and the data check** use your chosen currency instead of always showing BDT.
 
-### 2. ⚙️ Configurable Auto-Update Check Frequency
-- **Customizable Intervals**: Choose background update check frequency in Settings under **About & Updates**:
-  - `Every Startup` (default)
-  - `Once Daily` (24-hour interval)
-  - `Once a Week` (7-day interval)
-  - `Manual Only`
-- **SQLite State Persistence**: Saves preferences and last-checked timestamps across app reboots.
+## Safer backups
 
-### 3. 🤖 Automated GitHub Actions Release Workflow
-- **Continuous Integration & Delivery**: Automated `.github/workflows/release.yml` triggers on tag push (`v*`), executes `flutter analyze` and `flutter test`, builds optimized release APKs, generates SHA-256 checksums, and publishes GitHub releases automatically.
+- **Auto-backup will not replace an existing cloud backup from a new install.** Cloud backup keeps one file, and a fresh install used to overwrite it after the first edit. Auto-backup now pauses until you choose **Restore Cloud** or **Backup Now**.
+- **Recurring templates are included in backups** and come back on restore.
+- **Device settings stay on the device.** App lock, the connected Google account and sync state are no longer copied into backups or changed by a restore.
+- **Stronger password-protected backups.** New encrypted backups use AES-256-GCM, which also detects a damaged or altered file. Encrypted backups from earlier versions still open.
+- **Old export files are cleaned up** before each new export.
 
----
+## Changed
 
-## 🌟 Previous Features (v1.8.0 - v1.8.1)
+- **Savings are independent of the main cash balance.** You can add to savings without the main balance limiting the amount.
+- **Turning off App Lock asks for authentication.**
+- **Amounts use fixed-width digits** so columns line up and totals do not shift as they change.
+- **Data Health** now reports debt payments whose cash entry is missing.
 
-- **Two-Tier Resilient Check**: GitHub REST API + raw repository / Atom feed rate-limit bypass.
-- **Glassmorphic Startup Dialog**: Non-blocking popup alerting users to new releases.
-- **Interactive Radar Checker**: Manual update scanner modal with pulse wave animations in Settings.
-- **URL-Encoded Release Assets**: Safe `%2B` encoding for trouble-free downloads.
+## Good to know
 
----
+- Encrypted backups made with this version cannot be opened by older versions of CashBook. Plain backups still can.
+- A backup made before this version restores as before, but only this version saves recurring templates.
+- If auto-backup shows "Paused", open **Settings → Google Cloud Sync** and choose Restore Cloud or Backup Now once.
 
-## 🛠 Quality & Performance
-- 🧪 **100% Test Coverage**: All 89 unit, service, model, and widget tests passing.
-- ⚡ **Zero Static Analysis Warnings**: Clean pass on `flutter analyze`.
+## Quality
+
+- 110 automated tests pass, including new tests that run restore, import and delete against a real database.
+- Static analysis reports no issues.

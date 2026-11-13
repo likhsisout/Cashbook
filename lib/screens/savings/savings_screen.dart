@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import '../../core/theme/app_colors.dart';
 import '../../models/savings_transfer_model.dart';
 import '../../providers/savings_provider.dart';
-import '../../providers/transaction_provider.dart';
 import '../../utils/amount_expression.dart';
 import '../../utils/money_formatter.dart';
 import '../../widgets/savings_transfer_sheet.dart';
@@ -83,7 +82,7 @@ class SavingsScreen extends StatelessWidget {
           builder: (dialogContext) => AlertDialog(
             title: const Text('Delete savings entry?'),
             content: const Text(
-              'This changes your reserved balance. This action cannot be undone.',
+              'This changes your savings balance. This action cannot be undone.',
             ),
             actions: [
               TextButton(
@@ -141,10 +140,6 @@ class SavingsScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final savings = context.watch<SavingsProvider>();
-    final transactions = context.watch<TransactionProvider>();
-
-    final available = transactions.balance - savings.balance;
-    final inconsistent = savings.balance > transactions.balance;
     final now = DateTime.now();
 
     final addedThisMonth = savings.items
@@ -170,7 +165,7 @@ class SavingsScreen extends StatelessWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text(
-          'Savings / Reserve',
+          'Savings',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
       ),
@@ -186,7 +181,7 @@ class SavingsScreen extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Reserved Balance',
+                      'Savings Balance',
                       style: Theme.of(context).textTheme.bodySmall,
                     ),
                     const SizedBox(height: 6),
@@ -202,13 +197,10 @@ class SavingsScreen extends StatelessWidget {
                           child: SizedBox(
                             height: 50,
                             child: FilledButton.icon(
-                              onPressed: available <= 0
-                                  ? null
-                                  : () => showSavingsTransferSheet(
-                                      context,
-                                      deposit: true,
-                                      availableBalance: available,
-                                    ),
+                              onPressed: () => showSavingsTransferSheet(
+                                context,
+                                deposit: true,
+                              ),
                               icon: const Icon(Icons.add_rounded),
                               label: const Text('Add'),
                             ),
@@ -224,7 +216,6 @@ class SavingsScreen extends StatelessWidget {
                                   : () => showSavingsTransferSheet(
                                       context,
                                       deposit: false,
-                                      availableBalance: available,
                                     ),
                               icon: const Icon(Icons.undo_rounded),
                               label: const Text('Withdraw'),
@@ -270,25 +261,6 @@ class SavingsScreen extends StatelessWidget {
                 ),
               ],
             ),
-            if (inconsistent) ...[
-              const SizedBox(height: 12),
-              Card(
-                child: ListTile(
-                  leading: Icon(
-                    Icons.warning_amber_rounded,
-                    color: AppSemanticColors.warning(context),
-                  ),
-                  title: const Text(
-                    'Reserved money exceeds current total cash',
-                    style: TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: const Text(
-                    'This can happen after editing or deleting older transactions. '
-                    'Review your savings history or cash transactions.',
-                  ),
-                ),
-              ),
-            ],
             const SizedBox(height: 22),
             Text('History', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 10),

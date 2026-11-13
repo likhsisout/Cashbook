@@ -352,10 +352,19 @@ class TransactionProvider extends ChangeNotifier {
 
   Future<bool> deleteMonthTransactions(DateTime month) async {
     try {
+      // Cash entries created by a debt payment belong to that payment;
+      // removing them here would leave the debt marked paid with no cash.
+      final payments = await _databaseService.getDebtPayments();
+      final linkedIds = {
+        for (final payment in payments)
+          if (payment.transactionId != null) payment.transactionId!,
+      };
+
       final targets = _transactions.where((t) {
         return t.date.year == month.year &&
             t.date.month == month.month &&
-            t.customBook == null;
+            t.customBook == null &&
+            !linkedIds.contains(t.id);
       }).toList();
 
       for (final t in targets) {

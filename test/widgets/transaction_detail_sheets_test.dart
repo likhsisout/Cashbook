@@ -63,7 +63,7 @@ void main() {
       expect(find.text('10 September 2026'), findsOneWidget);
       expect(find.text('Time'), findsOneWidget);
       expect(find.text('10:15 AM'), findsOneWidget);
-      expect(find.text('Available → Savings'), findsOneWidget);
+      expect(find.text('Deposit'), findsOneWidget);
       expect(find.text('+৳5,000'), findsOneWidget);
     });
   });

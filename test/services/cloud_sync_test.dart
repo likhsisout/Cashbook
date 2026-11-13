@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:google_sign_in/google_sign_in.dart';
+import 'package:cashbook/core/config/google_auth_config.dart';
 import 'package:cashbook/providers/cloud_sync_provider.dart';
 import 'package:cashbook/services/data_backup_service.dart';
 import 'package:cashbook/services/database_service.dart';
@@ -32,6 +33,8 @@ class FakeGoogleCloudSyncService extends GoogleCloudSyncService {
   CloudBackupMetadata? cloudMetadata;
   bool uploadCalled = false;
   bool fetchCalled = false;
+  Object? signInError;
+  String? lastServerClientId;
 
   FakeGoogleCloudSyncService({GoogleSignInAccount? initialAccount})
       : _account = initialAccount;
@@ -44,6 +47,8 @@ class FakeGoogleCloudSyncService extends GoogleCloudSyncService {
 
   @override
   Future<GoogleSignInAccount?> signIn({String? serverClientId, String? clientId}) async {
+    lastServerClientId = serverClientId;
+    if (signInError != null) throw signInError!;
     _account = FakeGoogleSignInAccount(
       displayName: 'Test User',
       email: 'test@example.com',
@@ -273,6 +278,64 @@ void main() {
       expect(fakeSyncService.fetchCalled, isTrue);
       expect(fakeBackupService.restored, isTrue);
       expect(fakeBackupService.restoredData!['app'], equals('CashBook'));
+    });
+
+    test('retired saved client ID falls back to the built-in default', () async {
+      final retired = GoogleAuthConfig.retiredServerClientIds.first;
+      fakeDb.settings['google_server_client_id'] = retired;
+
+      expect(await provider.getServerClientId(), equals(GoogleAuthConfig.defaultServerClientId));
+
+      await provider.connectGoogleAccount(customServerClientId: retired);
+      expect(fakeSyncService.lastServerClientId, equals(GoogleAuthConfig.defaultServerClientId));
+    });
+
+    test('connecting with the default client ID does not persist it', () async {
+      await provider.connectGoogleAccount(
+        customServerClientId: GoogleAuthConfig.defaultServerClientId,
+      );
+      expect(fakeDb.settings.containsKey('google_server_client_id'), isFalse);
+    });
+
+    test('a custom client ID is persisted and used', () async {
+      await provider.connectGoogleAccount(customServerClientId: ' custom-id.apps.googleusercontent.com ');
+      expect(fakeDb.settings['google_server_client_id'], equals('custom-id.apps.googleusercontent.com'));
+      expect(fakeSyncService.lastServerClientId, equals('custom-id.apps.googleusercontent.com'));
+    });
+
+    test('error 28444 surfaces a Cloud Console configuration hint', () async {
+      fakeSyncService.signInError =
+          Exception('[28444] Developer console is not set up correctly.');
+
+      final success = await provider.connectGoogleAccount();
+      expect(success, isFalse);
+      expect(provider.errorMessage, contains('Code 28444'));
+      expect(provider.errorMessage, contains('SHA-1'));
+    });
+
+    test('auto-sync never replaces a cloud backup this install has not synced', () async {
+      fakeSyncService.cloudMetadata = CloudBackupMetadata(
+        fileId: 'existing',
+        modifiedTime: DateTime(2026, 9, 12),
+        sizeBytes: 1400,
+        transactionCount: 5,
+      );
+
+      await provider.connectGoogleAccount();
+      // A backup already exists, so connecting must not switch auto-sync on.
+      expect(provider.autoSyncEnabled, isFalse);
+
+      await provider.setAutoSyncEnabled(true);
+      await provider.triggerAutoSyncIfEnabled(fakeBackupService);
+      expect(fakeSyncService.uploadCalled, isFalse);
+      expect(provider.autoSyncPaused, isTrue);
+
+      // Once the user backs up on purpose, auto-sync resumes.
+      expect(await provider.backupToCloud(fakeBackupService), isTrue);
+      fakeSyncService.uploadCalled = false;
+      await provider.triggerAutoSyncIfEnabled(fakeBackupService);
+      expect(fakeSyncService.uploadCalled, isTrue);
+      expect(provider.autoSyncPaused, isFalse);
     });
 
     test('triggerAutoSyncIfEnabled() automatically uploads when enabled', () async {

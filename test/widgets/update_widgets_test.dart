@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 import 'package:cashbook/core/constants/app_info.dart';
 import 'package:cashbook/services/app_update_service.dart';
 import 'package:cashbook/widgets/update_checker_modal.dart';
@@ -204,7 +205,7 @@ void main() {
       TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
           .setMockMethodCallHandler(
         const MethodChannel('plugins.flutter.io/path_provider'),
-        (call) async => '.',
+        (call) async => Directory.systemTemp.path,
       );
 
       final mockClient = MockClient.streaming((request, bodyStream) async {

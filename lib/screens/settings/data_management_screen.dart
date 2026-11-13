@@ -1719,9 +1719,12 @@ class _DataManagementScreenState extends State<DataManagementScreen> {
                 'Automatic Cloud Backup',
                 style: TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
               ),
-              subtitle: const Text(
-                'Automatically sync data to Google Drive',
-                style: TextStyle(fontSize: 12),
+              subtitle: Text(
+                cloudSync.autoSyncPaused
+                    ? 'Paused: a cloud backup already exists. Choose '
+                          'Restore Cloud or Backup Now to continue.'
+                    : 'Automatically sync data to Google Drive',
+                style: const TextStyle(fontSize: 12),
               ),
               value: cloudSync.autoSyncEnabled,
               onChanged: _busy

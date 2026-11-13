@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -15,17 +16,41 @@ class DatabaseService {
 
   static final DatabaseService instance = DatabaseService._();
   Database? _database;
+  Future<Database>? _opening;
 
-  Future<Database> get database async {
-    if (_database != null) {
-      await _createRecurringTransactionsTable(_database!);
-      return _database!;
-    }
+  /// Settings that describe this device or install rather than the user's
+  /// books. They are left out of backups and survive a restore.
+  static const Set<String> deviceLocalSettingKeys = {
+    'app_lock_enabled',
+    'google_server_client_id',
+    'google_user_email',
+    'google_user_name',
+    'google_user_photo',
+    'google_cloud_auto_sync',
+    'google_cloud_last_sync_time',
+    'last_update_check_time',
+  };
 
+  Future<Database> get database {
+    final existing = _database;
+    if (existing != null) return Future.value(existing);
+    // Share one open call between the providers that start up together.
+    return _opening ??= _open().whenComplete(() => _opening = null);
+  }
+
+  /// Closes the connection so tests can start from a fresh database file.
+  @visibleForTesting
+  Future<void> closeForTesting() async {
+    await _database?.close();
+    _database = null;
+    _opening = null;
+  }
+
+  Future<Database> _open() async {
     final dbPath = await getDatabasesPath();
     final path = join(dbPath, 'cashbook.db');
 
-    _database = await openDatabase(
+    final db = await openDatabase(
       path,
       version: 8,
       onConfigure: (db) async {
@@ -78,7 +103,15 @@ class DatabaseService {
       },
     );
 
-    return _database!;
+    // Kept outside the versioned migrations so the schema version stays at 8
+    // and older builds can still open the same file.
+    await _createRecurringTransactionsTable(db);
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_transactions_date ON transactions(date)',
+    );
+
+    _database = db;
+    return db;
   }
 
   Future<void> _createTransactionsTable(Database db) async {
@@ -549,13 +582,29 @@ class DatabaseService {
     List<DebtItem>? debts,
     List<DebtPayment>? debtPayments,
     List<DebtDueExtension>? debtDueExtensions,
+    List<RecurringTransaction>? recurringTransactions,
   }) async {
     final db = await database;
 
     await db.transaction((txn) async {
+      final placeholders =
+          List.filled(deviceLocalSettingKeys.length, '?').join(', ');
+
       await txn.delete('transactions');
       await txn.delete('categories', where: 'isDefault = 0');
-      await txn.delete('settings');
+      await txn.delete(
+        'settings',
+        where: 'key NOT IN ($placeholders)',
+        whereArgs: deviceLocalSettingKeys.toList(),
+      );
+
+      if (recurringTransactions != null) {
+        await txn.delete('recurring_transactions');
+        for (final item in recurringTransactions) {
+          final data = item.toMap()..remove('id');
+          await txn.insert('recurring_transactions', data);
+        }
+      }
 
       if (budgets != null) {
         await txn.delete('budgets');
@@ -569,6 +618,13 @@ class DatabaseService {
         await txn.delete('debt_due_extensions');
         await txn.delete('debt_payments');
         await txn.delete('debts');
+      } else {
+        // Older backups carry no debts, so the existing payments stay but the
+        // cash entries they pointed at are gone.
+        await txn.update('debt_payments', {'transactionId': null});
+        if (savingsTransfers != null) {
+          await txn.update('debt_payments', {'savingsTransferId': null});
+        }
       }
 
       for (final category in customCategories) {
@@ -583,9 +639,16 @@ class DatabaseService {
         );
       }
 
+      // Rows get new ids on insert, so remember old -> new to keep debt
+      // payments pointing at their own cash and savings entries.
+      final transactionIdMap = <int, int>{};
+      final savingsIdMap = <int, int>{};
+
       for (final transaction in transactions) {
+        final oldId = transaction.id;
         final data = transaction.toMap()..remove('id');
-        await txn.insert('transactions', data);
+        final newId = await txn.insert('transactions', data);
+        if (oldId != null) transactionIdMap[oldId] = newId;
       }
 
       if (budgets != null) {
@@ -601,8 +664,10 @@ class DatabaseService {
 
       if (savingsTransfers != null) {
         for (final item in savingsTransfers) {
+          final oldId = item.id;
           final data = item.toMap()..remove('id');
-          await txn.insert('savings_transfers', data);
+          final newId = await txn.insert('savings_transfers', data);
+          if (oldId != null) savingsIdMap[oldId] = newId;
         }
       }
 
@@ -625,7 +690,11 @@ class DatabaseService {
 
           final data = payment.toMap()
             ..remove('id')
-            ..['debtId'] = mappedDebtId;
+            ..['debtId'] = mappedDebtId
+            ..['transactionId'] = transactionIdMap[payment.transactionId]
+            ..['savingsTransferId'] = savingsTransfers == null
+                ? null
+                : savingsIdMap[payment.savingsTransferId];
 
           await txn.insert('debt_payments', data);
         }
@@ -645,6 +714,7 @@ class DatabaseService {
       }
 
       for (final entry in settings.entries) {
+        if (deviceLocalSettingKeys.contains(entry.key)) continue;
         await txn.insert('settings', {
           'key': entry.key,
           'value': entry.value,

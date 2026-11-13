@@ -163,7 +163,11 @@ class RecurringProvider extends ChangeNotifier {
         }).toList();
 
         if (matching.isNotEmpty) {
-          final toDelete = matching.first;
+          // Prefer the entry this template wrote over a look-alike.
+          final toDelete = matching.firstWhere(
+            (t) => t.note == fullNote,
+            orElse: () => matching.first,
+          );
           if (toDelete.id != null) {
             await txProvider.deleteTransaction(toDelete.id!);
           }

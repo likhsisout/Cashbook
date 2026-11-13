@@ -1,4 +1,5 @@
 import 'package:intl/intl.dart';
+import 'package:sqflite/sqflite.dart';
 import '../models/transaction_model.dart';
 import 'database_service.dart';
 
@@ -79,7 +80,10 @@ class CsvImportService {
     final rows = <CsvImportRow>[];
     final discoveredCategories = <String>{};
 
-    for (var i = 1; i < lines.length; i++) {
+    // A file without a header row starts with data; don't drop that row.
+    final firstDataLine = _looksLikeHeader(headerRow) ? 1 : 0;
+
+    for (var i = firstDataLine; i < lines.length; i++) {
       final lineTokens = lines[i];
       if (lineTokens.isEmpty || (lineTokens.length == 1 && lineTokens[0].trim().isEmpty)) {
         continue;
@@ -123,20 +127,22 @@ class CsvImportService {
 
     await db.transaction((txn) async {
       // 1. Ensure custom categories exist
-      final existingCatRows = await txn.query('custom_categories');
+      // Categories are unique per (name, type), so track them the same way.
+      final existingCatRows = await txn.query('categories');
       final existingCategories = existingCatRows
-          .map((r) => (r['name'] as String).toLowerCase())
+          .map((r) => '${(r['name'] as String).toLowerCase()}|${r['type']}')
           .toSet();
 
       for (final row in validRows) {
-        final catLower = row.category.trim().toLowerCase();
-        if (catLower.isNotEmpty && !existingCategories.contains(catLower)) {
-          await txn.insert('custom_categories', {
-            'name': row.category.trim(),
-            'type': row.type,
-            'isDefault': 0,
-          });
-          existingCategories.add(catLower);
+        final name = row.category.trim();
+        final key = '${name.toLowerCase()}|${row.type}';
+        if (name.isNotEmpty && !existingCategories.contains(key)) {
+          await txn.insert(
+            'categories',
+            {'name': name, 'type': row.type, 'isDefault': 0},
+            conflictAlgorithm: ConflictAlgorithm.ignore,
+          );
+          existingCategories.add(key);
         }
       }
 
@@ -154,6 +160,21 @@ class CsvImportService {
     });
 
     return importedCount;
+  }
+
+  static bool _looksLikeHeader(List<String> row) {
+    const known = {
+      'date', 'datetime', 'time', 'timestamp', 'type', 'direction',
+      'transaction type', 'entry', 'amount', 'value', 'cost', 'total',
+      'price', 'category', 'group', 'tag', 'label', 'note', 'description',
+      'remark', 'memo', 'details', 'comment',
+    };
+    return row.any((cell) {
+      final key = cell.trim().toLowerCase();
+      return known.contains(key) ||
+          key.contains('date') ||
+          key.contains('amount');
+    });
   }
 
   static Map<String, int> _mapHeaders(List<String> header) {
@@ -317,9 +338,11 @@ class CsvImportService {
       'MMM d, yyyy',
     ];
 
+    // Strict parsing: a lenient parse turns "25/25/2026" into a real but
+    // wrong date instead of rejecting it.
     for (final fmt in formats) {
       try {
-        return DateFormat(fmt).parseLoose(text);
+        return DateFormat(fmt).parseStrict(text);
       } catch (_) {}
     }
 

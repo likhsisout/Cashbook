@@ -106,14 +106,9 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
   }
 
   Future<void> _openSavingsAdd() async {
-    final transactions = context.read<TransactionProvider>();
-    final savings = context.read<SavingsProvider>();
-    final availableBalance = transactions.balance - savings.balance;
-
     final changed = await showSavingsTransferSheet(
       context,
       deposit: true,
-      availableBalance: availableBalance,
     );
 
     if (!mounted || changed != true) return;

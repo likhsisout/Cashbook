@@ -31,7 +31,10 @@ class RecurringTransaction {
     if (!isActive) return false;
     final currentKey = '${month.year}-${month.month.toString().padLeft(2, '0')}';
     if (lastAppliedMonth == currentKey) return false;
-    return month.day >= dayOfMonth;
+    // Day 29-31 falls on the last day of a shorter month.
+    final lastDay = DateTime(month.year, month.month + 1, 0).day;
+    final dueDay = dayOfMonth.clamp(1, lastDay);
+    return month.day >= dueDay;
   }
 
   RecurringTransaction copyWith({

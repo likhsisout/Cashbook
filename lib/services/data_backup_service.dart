@@ -1,8 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
-import 'dart:typed_data';
 
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:intl/intl.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:pdf/pdf.dart';
@@ -14,8 +14,10 @@ import '../models/category_model.dart';
 import '../models/debt_model.dart';
 import '../models/debt_due_extension_model.dart';
 import '../models/debt_payment_model.dart';
+import '../models/recurring_transaction_model.dart';
 import '../models/savings_transfer_model.dart';
 import '../models/transaction_model.dart';
+import '../utils/money_formatter.dart';
 import 'backup_encryption_service.dart';
 import 'database_service.dart';
 
@@ -29,8 +31,25 @@ class DataBackupService {
     required String contents,
   }) async {
     final directory = await getTemporaryDirectory();
+    await _purgeOldExports(directory);
     final file = File('${directory.path}/$name');
     return file.writeAsString(contents, flush: true);
+  }
+
+  /// Removes exports left by earlier shares. They cannot be deleted right
+  /// after sharing because the receiving app may still be reading the file.
+  Future<void> _purgeOldExports(Directory directory) async {
+    try {
+      await for (final entity in directory.list()) {
+        if (entity is! File) continue;
+        final name = entity.uri.pathSegments.last;
+        if (name.startsWith('CashBook_')) {
+          await entity.delete();
+        }
+      }
+    } catch (_) {
+      // Best effort: a leftover file must never block a new export.
+    }
   }
 
   Future<Map<String, dynamic>> buildBackupPayload() async {
@@ -42,6 +61,11 @@ class DataBackupService {
     final debts = await _databaseService.getDebts();
     final debtPayments = await _databaseService.getDebtPayments();
     final debtDueExtensions = await _databaseService.getDebtDueExtensions();
+    final recurring = await _databaseService.getRecurringTransactions();
+
+    settings.removeWhere(
+      (key, _) => DatabaseService.deviceLocalSettingKeys.contains(key),
+    );
 
     return {
       'app': 'CashBook',
@@ -54,6 +78,9 @@ class DataBackupService {
       'debts': debts.map((e) => e.toMap()).toList(),
       'debtPayments': debtPayments.map((e) => e.toMap()).toList(),
       'debtDueExtensions': debtDueExtensions.map((e) => e.toMap()).toList(),
+      // Optional field: builds that predate it ignore it, so the format
+      // stays at version 4.
+      'recurringTransactions': recurring.map((e) => e.toMap()).toList(),
       'settings': settings,
     };
   }
@@ -82,9 +109,10 @@ class DataBackupService {
 
   Future<void> shareEncryptedBackup(String password) async {
     final payload = await buildBackupPayload();
-    final encrypted = BackupEncryptionService.encryptJson(
-      payload: payload,
-      password: password,
+    // Key derivation is deliberately slow, so keep it off the UI thread.
+    final encrypted = await compute(
+      _encryptBackup,
+      (payload: payload, password: password),
     );
 
     final stamp = DateFormat('yyyyMMdd_HHmmss').format(DateTime.now());
@@ -541,6 +569,7 @@ class DataBackupService {
     required Uint8List bytes,
   }) async {
     final directory = await getTemporaryDirectory();
+    await _purgeOldExports(directory);
     final file = File('${directory.path}/$name');
     return file.writeAsBytes(bytes, flush: true);
   }
@@ -627,7 +656,11 @@ class DataBackupService {
   }
 
   static String _money(int value) {
-    return 'BDT ${NumberFormat('#,##0').format(value)}';
+    // The PDF fonts have no taka glyph, so spell that one out.
+    final symbol = MoneyFormatter.currencySymbol == '৳'
+        ? 'BDT '
+        : MoneyFormatter.currencySymbol;
+    return '$symbol${MoneyFormatter.amount(value)}';
   }
 
   static String _signedMoney(int value) {
@@ -675,9 +708,9 @@ class DataBackupService {
       final password = await onPasswordRequired();
       if (password == null || password.isEmpty) return null;
 
-      decoded = BackupEncryptionService.decryptJson(
-        encryptedEnvelope: decoded,
-        password: password,
+      decoded = await compute(
+        _decryptBackup,
+        (envelope: decoded, password: password),
       );
     }
 
@@ -729,6 +762,13 @@ class DataBackupService {
         ? const []
         : null;
 
+    final List<RecurringTransaction>? recurring =
+        decoded.containsKey('recurringTransactions')
+        ? _list(decoded['recurringTransactions'])
+              .map((e) => RecurringTransaction.fromMap(e))
+              .toList()
+        : null;
+
     final rawSettings = decoded['settings'];
     if (rawSettings is! Map) {
       throw const FormatException('Backup settings are invalid.');
@@ -749,6 +789,7 @@ class DataBackupService {
       debts: debts,
       debtPayments: debtPayments,
       debtDueExtensions: debtDueExtensions,
+      recurringTransactions: recurring,
       settings: settings,
     );
   }
@@ -777,6 +818,7 @@ class DataBackupService {
       debts: backup.debts,
       debtPayments: backup.debtPayments,
       debtDueExtensions: backup.debtDueExtensions,
+      recurringTransactions: backup.recurringTransactions,
     );
   }
 
@@ -827,6 +869,7 @@ class BackupRestoreResult {
   final List<DebtItem>? debts;
   final List<DebtPayment>? debtPayments;
   final List<DebtDueExtension>? debtDueExtensions;
+  final List<RecurringTransaction>? recurringTransactions;
   final Map<String, String> settings;
 
   const BackupRestoreResult({
@@ -837,6 +880,25 @@ class BackupRestoreResult {
     required this.debts,
     required this.debtPayments,
     required this.debtDueExtensions,
+    this.recurringTransactions,
     required this.settings,
   });
+}
+
+Map<String, dynamic> _encryptBackup(
+  ({Map<String, dynamic> payload, String password}) args,
+) {
+  return BackupEncryptionService.encryptJson(
+    payload: args.payload,
+    password: args.password,
+  );
+}
+
+Map<String, dynamic> _decryptBackup(
+  ({Map<String, dynamic> envelope, String password}) args,
+) {
+  return BackupEncryptionService.decryptJson(
+    encryptedEnvelope: args.envelope,
+    password: args.password,
+  );
 }

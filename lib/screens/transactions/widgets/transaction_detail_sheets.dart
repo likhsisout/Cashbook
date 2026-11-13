@@ -134,15 +134,15 @@ class SavingsDetailSheet extends StatelessWidget {
               title: item.isDeposit
                   ? 'Added to Savings'
                   : 'Withdrawn from Savings',
-              badge: 'Internal Transfer',
+              badge: 'Savings',
             ),
             const SizedBox(height: 18),
             DetailRow(
               icon: Icons.swap_horiz_rounded,
               label: 'Type',
               value: item.isDeposit
-                  ? 'Available → Savings'
-                  : 'Savings → Available',
+                  ? 'Deposit'
+                  : 'Withdrawal',
             ),
             DetailRow(
               icon: Icons.calendar_today_outlined,

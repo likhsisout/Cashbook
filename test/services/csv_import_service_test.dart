@@ -88,5 +88,22 @@ invalid-date,expense,500,Food,Test
       expect(preview.validCount, equals(0));
       expect(preview.invalidCount, equals(3));
     });
+
+    test('rejects impossible dates instead of rolling them over', () {
+      final preview = CsvImportService.parseCsv(
+        'Date,Type,Amount,Category,Note\n25/25/2026,expense,100,Food,x\n',
+      );
+      expect(preview.invalidCount, equals(1));
+      expect(preview.validCount, equals(0));
+    });
+
+    test('keeps the first row when the file has no header', () {
+      final preview = CsvImportService.parseCsv(
+        '2026-09-02,expense,450,Food,Lunch\n2026-09-03,income,900,Salary,Pay\n',
+      );
+      expect(preview.totalRows, equals(2));
+      expect(preview.validCount, equals(2));
+      expect(preview.rows.first.amount, equals(450));
+    });
   });
 }

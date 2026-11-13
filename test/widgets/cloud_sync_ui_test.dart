@@ -105,7 +105,7 @@ class FakeSecurityProvider extends ChangeNotifier implements SecurityProvider {
   bool get isUnlocked => true;
 
   @override
-  Future<void> disableAppLock() async {}
+  Future<bool> disableAppLock() async => true;
 
   @override
   Future<bool> enableAppLock() async => true;

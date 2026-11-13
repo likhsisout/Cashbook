@@ -21,7 +21,14 @@ class SettingsScreen extends StatelessWidget {
     final security = context.read<SecurityProvider>();
 
     if (!enabled) {
-      await security.disableAppLock();
+      final disabled = await security.disableAppLock();
+      if (!context.mounted || disabled) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(security.message ?? 'Could not turn off App Lock.'),
+        ),
+      );
       return;
     }
 

@@ -21,8 +21,8 @@ class AppInfo {
   static const String appTagline = 'Fast, offline-first personal finance management';
 
   // Dynamic version state initialized from PackageInfo
-  static String _version = '1.8.2';
-  static int _buildNumber = 86;
+  static String _version = '2.0.0';
+  static int _buildNumber = 98;
   static bool _initialized = false;
 
   static String get currentVersion => _version;
@@ -58,10 +58,26 @@ class AppInfo {
   // Changelog History
   static const List<ChangelogEntry> changelog = [
     ChangelogEntry(
+      version: 'v2.0.0',
+      title: 'v2.0.0 Milestone: Google Auth, Safer Backups & Data Integrity',
+      date: 'November 2026',
+      isLatest: true,
+      highlights: [
+        'Google sign-in for Drive backup works again, with a clearer message if the setup is ever wrong.',
+        'Auto-backup no longer replaces an existing cloud backup from a new install; it pauses until you choose Restore Cloud or Backup Now.',
+        'Restoring a backup keeps debt payments linked to the right cash and savings entries.',
+        'Backups now include recurring templates, and leave app lock and Google account settings on the device.',
+        'CSV import works again, rejects impossible dates and keeps the first row of files without a header.',
+        'Password-protected backups use stronger AES-256-GCM encryption. Older encrypted backups still open.',
+        'Savings can be added to without being limited by the main cash balance.',
+        'Recurring entries set for day 29-31 now fall on the last day of shorter months.',
+        'Turning off App Lock asks for authentication, and amounts line up with fixed-width digits.',
+      ],
+    ),
+    ChangelogEntry(
       version: 'v1.8.2',
       title: 'In-App Downloads, Update Frequency & CI/CD',
       date: 'September 2026',
-      isLatest: true,
       highlights: [
         'Live streaming APK download progress bar with speed (MB/s) and percentage.',
         'Direct native APK installer prompt on download completion.',
