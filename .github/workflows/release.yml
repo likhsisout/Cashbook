@@ -50,8 +50,22 @@ jobs:
             echo "::error::Repository secret CASHBOOK_KEYSTORE_BASE64 is not set. Refusing to build an unsigned-for-release APK."
             exit 1
           fi
-          python3 -c "import os, base64; open('android/app/cashbook.keystore', 'wb').write(base64.b64decode(os.environ['CASHBOOK_KEYSTORE_BASE64']))"
-          ACTUAL_SHA1=$(keytool -list -v -keystore android/app/cashbook.keystore -storepass android 2>&1 | grep -i 'SHA1:' | head -n1 | sed -e 's/.*SHA1: *//I' -e 's/[[:space:]]*$//')
+          python3 -c "import os, base64; open('android/app/cashbook.keystore', 'wb').write(base64.b64decode(os.environ['CASHBOOK_KEYSTORE_BASE64'].strip().strip('\"\'')))"
+          ls -la android/app/cashbook.keystore
+          sha256sum android/app/cashbook.keystore
+
+          KEYTOOL_BIN="keytool"
+          if [ -n "$JAVA_HOME" ] && [ -x "$JAVA_HOME/bin/keytool" ]; then
+            KEYTOOL_BIN="$JAVA_HOME/bin/keytool"
+          fi
+
+          echo "Using keytool at: $KEYTOOL_BIN"
+          KEYTOOL_OUT=$("$KEYTOOL_BIN" -list -v -keystore android/app/cashbook.keystore -storepass android 2>&1 || true)
+          echo "=== Keystore Details ==="
+          echo "$KEYTOOL_OUT"
+          echo "========================"
+
+          ACTUAL_SHA1=$(echo "$KEYTOOL_OUT" | grep -i 'SHA1:' | head -n1 | sed -e 's/.*SHA1: *//I' -e 's/[[:space:]]*$//')
           if [ "$ACTUAL_SHA1" != "$EXPECTED_SHA1" ]; then
             echo "::error::Keystore fingerprint mismatch: expected '$EXPECTED_SHA1', got '$ACTUAL_SHA1'"
             exit 1
