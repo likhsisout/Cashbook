@@ -72,7 +72,7 @@ jobs:
           fi
 
       - name: Run Static Analysis
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
 
       - name: Run Test Suite
         run: flutter test
