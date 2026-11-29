@@ -21,8 +21,8 @@ class AppInfo {
   static const String appTagline = 'Fast, offline-first personal finance management';
 
   // Dynamic version state initialized from PackageInfo
-  static String _version = '2.0.0';
-  static int _buildNumber = 98;
+  static String _version = '2.0.1';
+  static int _buildNumber = 99;
   static bool _initialized = false;
 
   static String get currentVersion => _version;
@@ -47,21 +47,31 @@ class AppInfo {
 
   // Developer & Repository Info
   static const String developerName = 'Likhon';
-  static const String githubUsername = 'Likhon545466';
-  static const String githubRepoName = 'cashbook';
-  static const String githubUserUrl = 'https://github.com/Likhon545466';
-  static const String githubRepoUrl = 'https://github.com/Likhon545466/cashbook';
-  static const String githubReleasesUrl = 'https://github.com/Likhon545466/cashbook/releases';
-  static const String githubLatestReleaseApi = 'https://api.github.com/repos/Likhon545466/cashbook/releases/latest';
-  static const String githubIssuesUrl = 'https://github.com/Likhon545466/cashbook/issues';
+  static const String githubUsername = 'likhsisout';
+  static const String githubRepoName = 'Cashbook';
+  static const String githubUserUrl = 'https://github.com/likhsisout';
+  static const String githubRepoUrl = 'https://github.com/likhsisout/Cashbook';
+  static const String githubReleasesUrl = 'https://github.com/likhsisout/Cashbook/releases';
+  static const String githubLatestReleaseApi = 'https://api.github.com/repos/likhsisout/Cashbook/releases/latest';
+  static const String githubIssuesUrl = 'https://github.com/likhsisout/Cashbook/issues';
 
   // Changelog History
   static const List<ChangelogEntry> changelog = [
     ChangelogEntry(
+      version: 'v2.0.1',
+      title: 'v2.0.1: Repository Migration & In-App Updater Fix',
+      date: 'November 2026',
+      isLatest: true,
+      highlights: [
+        'Migrated repository and in-app update source to github.com/likhsisout/Cashbook.',
+        'Includes all v2.0.0 improvements: Google sign-in fix, AES-256-GCM backups, debt-payment restore remapping, and CSV import fixes.',
+      ],
+    ),
+    ChangelogEntry(
       version: 'v2.0.0',
       title: 'v2.0.0 Milestone: Google Auth, Safer Backups & Data Integrity',
       date: 'November 2026',
-      isLatest: true,
+      isLatest: false,
       highlights: [
         'Google sign-in for Drive backup works again, with a clearer message if the setup is ever wrong.',
         'Auto-backup no longer replaces an existing cloud backup from a new install; it pauses until you choose Restore Cloud or Backup Now.',

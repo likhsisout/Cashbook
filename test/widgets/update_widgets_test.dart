@@ -118,16 +118,16 @@ void main() {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
-            'tag_name': 'v2.0.0+99',
-            'name': 'CashBook 2.0 Mega Update',
+            'tag_name': 'v2.5.0+150',
+            'name': 'CashBook 2.5 Mega Update',
             'body': 'Big enhancements included.',
             'published_at': '2026-09-11T12:00:00Z',
             'assets': [
               {
-                'name': 'CashBook-v2.0.0-build99.apk',
+                'name': 'CashBook-v2.5.0-build150.apk',
                 'size': 25000000,
                 'browser_download_url':
-                    'https://github.com/Likhon545466/cashbook/releases/download/v2.0.0/CashBook-v2.0.0-build99.apk',
+                    'https://github.com/likhsisout/Cashbook/releases/download/v2.5.0/CashBook-v2.5.0-build150.apk',
               }
             ],
           }),
@@ -153,7 +153,7 @@ void main() {
       expect(find.text('Update Available!'), findsOneWidget);
       expect(find.text('Download APK'), findsOneWidget);
       expect(find.text('GitHub Release'), findsOneWidget);
-      expect(find.text('CashBook 2.0 Mega Update'), findsOneWidget);
+      expect(find.text('CashBook 2.5 Mega Update'), findsOneWidget);
     });
 
     testWidgets('UpdateCheckerModal handles failure and provides Retry', (

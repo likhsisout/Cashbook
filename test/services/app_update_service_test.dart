@@ -14,17 +14,17 @@ void main() {
       final mockClient = MockClient((request) async {
         return http.Response(
           jsonEncode({
-            'tag_name': 'v2.0.0+99',
-            'name': 'CashBook 2.0 Major Update',
+            'tag_name': 'v2.5.0+150',
+            'name': 'CashBook 2.5 Major Update',
             'body': 'Exciting new features and performance improvements.',
-            'html_url': 'https://github.com/Likhon545466/cashbook/releases/tag/v2.0.0',
+            'html_url': 'https://github.com/likhsisout/Cashbook/releases/tag/v2.5.0',
             'published_at': '2026-10-01T12:00:00Z',
             'assets': [
               {
-                'name': 'CashBook-v2.0.0-build99.apk',
+                'name': 'CashBook-v2.5.0-build150.apk',
                 'size': 29884416, // ~28.5 MB
                 'browser_download_url':
-                    'https://github.com/Likhon545466/cashbook/releases/download/v2.0.0%2B99/CashBook-v2.0.0-build99.apk',
+                    'https://github.com/likhsisout/Cashbook/releases/download/v2.5.0%2B150/CashBook-v2.5.0-build150.apk',
               }
             ],
           }),
@@ -38,13 +38,13 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       expect(result.hasUpdate, isTrue);
-      expect(result.latestVersion, '2.0.0');
-      expect(result.latestBuildNumber, 99);
-      expect(result.releaseTitle, 'CashBook 2.0 Major Update');
-      expect(result.downloadUrl, contains('CashBook-v2.0.0-build99.apk'));
+      expect(result.latestVersion, '2.5.0');
+      expect(result.latestBuildNumber, 150);
+      expect(result.releaseTitle, 'CashBook 2.5 Major Update');
+      expect(result.downloadUrl, contains('CashBook-v2.5.0-build150.apk'));
       expect(result.apkSizeBytes, 29884416);
       expect(result.formattedApkSize, contains('MB'));
-      expect(result.fullVersionString, 'v2.0.0 (Build 99)');
+      expect(result.fullVersionString, 'v2.5.0 (Build 150)');
     });
 
     test('builds direct APK download URL with URL-encoded tag (+ encoded as %2B)', () {
