@@ -24,6 +24,7 @@ class SettingsProvider extends ChangeNotifier {
   static const _hideBalanceKey = 'hide_balance';
   static const _dynamicColorKey = 'dynamic_color_enabled';
   static const _materialColorKey = 'material_color';
+  static const _backdropKey = 'app_backdrop';
   static const _currencySymbolKey = 'currency_symbol';
   static const _currencyCodeKey = 'currency_code';
   static const _dailyReminderEnabledKey = 'daily_reminder_enabled';
@@ -33,6 +34,7 @@ class SettingsProvider extends ChangeNotifier {
 
   ThemeMode _themeMode = ThemeMode.system;
   MaterialPalette _materialPalette = MaterialPalette.emerald;
+  AppBackdrop _appBackdrop = AppBackdrop.mist;
   bool _dynamicColorEnabled = true;
   bool _hideBalance = false;
   String _currencySymbol = '৳';
@@ -45,6 +47,7 @@ class SettingsProvider extends ChangeNotifier {
 
   ThemeMode get themeMode => _themeMode;
   MaterialPalette get materialPalette => _materialPalette;
+  AppBackdrop get appBackdrop => _appBackdrop;
   Color get materialSeed => _materialPalette.seed;
   bool get dynamicColorEnabled => _dynamicColorEnabled;
   bool get hideBalance => _hideBalance;
@@ -83,6 +86,7 @@ class SettingsProvider extends ChangeNotifier {
       final savedMaterial = await _databaseService.getSetting(
         _materialColorKey,
       );
+      final savedBackdrop = await _databaseService.getSetting(_backdropKey);
       final legacyMaterial = await _databaseService.getSetting('theme_accent');
       final savedCurrencySymbol = await _databaseService.getSetting(_currencySymbolKey);
       final savedCurrencyCode = await _databaseService.getSetting(_currencyCodeKey);
@@ -102,6 +106,7 @@ class SettingsProvider extends ChangeNotifier {
       _materialPalette = AppColors.materialFromStorage(
         savedMaterial ?? legacyMaterial,
       );
+      _appBackdrop = AppColors.backdropFromStorage(savedBackdrop);
       if (savedCurrencySymbol != null && savedCurrencySymbol.isNotEmpty) {
         _currencySymbol = savedCurrencySymbol;
       }
@@ -166,6 +171,13 @@ class SettingsProvider extends ChangeNotifier {
     _materialPalette = value;
     notifyListeners();
     await _databaseService.setSetting(_materialColorKey, value.name);
+  }
+
+  Future<void> setAppBackdrop(AppBackdrop value) async {
+    if (_appBackdrop == value) return;
+    _appBackdrop = value;
+    notifyListeners();
+    await _databaseService.setSetting(_backdropKey, value.name);
   }
 
   Future<void> setHideBalance(bool value) async {

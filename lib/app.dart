@@ -24,10 +24,12 @@ class CashBookApp extends StatelessWidget {
           theme: AppTheme.lightTheme(
             seed: settings.materialSeed,
             dynamicScheme: useDynamic ? lightDynamic : null,
+            backdrop: settings.appBackdrop,
           ),
           darkTheme: AppTheme.darkTheme(
             seed: settings.materialSeed,
             dynamicScheme: useDynamic ? darkDynamic : null,
+            backdrop: settings.appBackdrop,
           ),
           themeMode: settings.themeMode,
           themeAnimationDuration: const Duration(milliseconds: 260),

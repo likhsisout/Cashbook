@@ -7,6 +7,7 @@ import '../../models/debt_model.dart';
 import '../../models/debt_payment_model.dart';
 import '../../providers/debt_provider.dart';
 import '../../utils/money_formatter.dart';
+import '../../widgets/scrolling_subtitle.dart';
 import 'widgets/debt_card.dart';
 import 'widgets/debt_details_sheet.dart';
 import 'widgets/debt_due_extension_sheet.dart';
@@ -224,6 +225,54 @@ class _DebtScreenState extends State<DebtScreen> {
           success
               ? 'Debt deleted.'
               : provider.errorMessage ?? 'Could not delete debt.',
+        ),
+      ),
+    );
+  }
+
+  Future<void> _clearAllDebts() async {
+    final provider = context.read<DebtProvider>();
+    final count = provider.items.length;
+    if (count == 0) return;
+
+    final scheme = Theme.of(context).colorScheme;
+    final confirmed =
+        await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('Clear all debts?'),
+            content: Text(
+              'This will delete all $count debt entr${count == 1 ? 'y' : 'ies'}, along with their payment history and due date extensions.\n\nExisting cash and savings transactions will be kept.',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: scheme.error,
+                  foregroundColor: scheme.onError,
+                ),
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Clear All'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+
+    if (!mounted || !confirmed) return;
+
+    final success = await provider.clearAllDebts();
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          success
+              ? 'All debts cleared.'
+              : provider.errorMessage ?? 'Could not clear debts.',
         ),
       ),
     );
@@ -540,7 +589,7 @@ class _DebtScreenState extends State<DebtScreen> {
           children: [
             const Text('Debt', style: TextStyle(fontWeight: FontWeight.w800)),
             const SizedBox(height: 1),
-            Text(
+            ScrollingSubtitle(
               'Owe • Owed to you',
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -564,9 +613,24 @@ class _DebtScreenState extends State<DebtScreen> {
             onPressed: _chooseSort,
             icon: const Icon(Icons.sort_rounded),
           ),
-          IconButton.filled(
+          if (provider.items.isNotEmpty)
+            IconButton(
+              tooltip: 'Clear all debts',
+              onPressed: _clearAllDebts,
+              icon: Icon(
+                Icons.delete_sweep_outlined,
+                color: Theme.of(context).colorScheme.error,
+              ),
+            ),
+          IconButton.filledTonal(
             tooltip: 'Add debt',
             onPressed: _addDebt,
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.14),
+              foregroundColor: Theme.of(context).colorScheme.primary,
+            ),
             icon: const Icon(Icons.add_rounded),
           ),
           const SizedBox(width: 10),

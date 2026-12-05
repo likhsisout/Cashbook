@@ -21,8 +21,8 @@ class AppInfo {
   static const String appTagline = 'Fast, offline-first personal finance management';
 
   // Dynamic version state initialized from PackageInfo
-  static String _version = '2.0.1';
-  static int _buildNumber = 99;
+  static String _version = '2.1.0';
+  static int _buildNumber = 100;
   static bool _initialized = false;
 
   static String get currentVersion => _version;
@@ -58,10 +58,23 @@ class AppInfo {
   // Changelog History
   static const List<ChangelogEntry> changelog = [
     ChangelogEntry(
+      version: 'v2.1.0',
+      title: 'v2.1.0: Gradient UI, Floating Dock & Smooth Tab Swiping',
+      date: 'December 2026',
+      isLatest: true,
+      highlights: [
+        'Added selectable atmospheric gradient backgrounds (Plain, Mist, Sky Mist, Lavender, Ocean Dusk) with light and dark modes.',
+        'Replaced the bottom bar with a floating pill navigation dock, smooth horizontal swipe between tabs, and an animated + Add pill.',
+        'Updated Settings → Appearance with 3 mode pills, Dynamic Color toggle, 9 color swatches, and background previews, plus Savings/Debts/Recurring shortcut tiles.',
+        'Updated icons with scalloped badges, View-all section headers, scrolling header subtitles, and clearer + action buttons on Transactions and Debt.',
+        'Added a Clear All action on the Debt screen to delete all debt entries safely in one step.',
+      ],
+    ),
+    ChangelogEntry(
       version: 'v2.0.1',
       title: 'v2.0.1: Repository Migration & In-App Updater Fix',
       date: 'November 2026',
-      isLatest: true,
+      isLatest: false,
       highlights: [
         'Migrated repository and in-app update source to github.com/likhsisout/Cashbook.',
         'Includes all v2.0.0 improvements: Google sign-in fix, AES-256-GCM backups, debt-payment restore remapping, and CSV import fixes.',

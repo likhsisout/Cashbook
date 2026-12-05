@@ -352,7 +352,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           }
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
           children: [
             GestureDetector(
               onHorizontalDragEnd: (details) {

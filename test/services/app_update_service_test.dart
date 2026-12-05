@@ -125,7 +125,7 @@ void main() {
           return http.Response('Not Found', 404);
         }
         if (url.contains('.cashbook_version')) {
-          return http.Response('2.1.0+95', 200);
+          return http.Response('2.5.0+150', 200);
         }
         return http.Response('Not Found', 404);
       });
@@ -135,9 +135,9 @@ void main() {
 
       expect(result.isSuccess, isTrue);
       expect(result.hasUpdate, isTrue);
-      expect(result.latestVersion, '2.1.0');
-      expect(result.latestBuildNumber, 95);
-      expect(result.downloadUrl, contains('CashBook-v2.1.0-build95.apk'));
+      expect(result.latestVersion, '2.5.0');
+      expect(result.latestBuildNumber, 150);
+      expect(result.downloadUrl, contains('CashBook-v2.5.0-build150.apk'));
     });
 
     test('version comparison rules work as expected', () {

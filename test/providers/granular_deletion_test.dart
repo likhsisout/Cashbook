@@ -1,6 +1,10 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:cashbook/models/debt_due_extension_model.dart';
+import 'package:cashbook/models/debt_model.dart';
 import 'package:cashbook/models/debt_payment_model.dart';
+import 'package:cashbook/models/savings_transfer_model.dart';
 import 'package:cashbook/models/transaction_model.dart';
+import 'package:cashbook/providers/debt_provider.dart';
 import 'package:cashbook/providers/transaction_provider.dart';
 import 'package:cashbook/services/database_service.dart';
 
@@ -131,4 +135,98 @@ void main() {
       expect(provider.customBooks, isNot(contains('Trip to Cox')));
     });
   });
+
+  group('Debt Clear All Tests', () {
+    test('clearAllDebts removes all debts, payments, and extensions atomically', () async {
+      final db = _FakeDebtDbService(
+        debts: [
+          DebtItem(
+            id: 1,
+            direction: 'you_owe',
+            person: 'Alice',
+            amount: 1000,
+            createdAt: DateTime(2026, 11, 1),
+            note: '',
+          ),
+          DebtItem(
+            id: 2,
+            direction: 'owed_to_you',
+            person: 'Bob',
+            amount: 500,
+            createdAt: DateTime(2026, 11, 2),
+            note: '',
+          ),
+        ],
+        payments: [
+          DebtPayment(
+            id: 1,
+            debtId: 1,
+            amount: 200,
+            date: DateTime(2026, 11, 5),
+            note: '',
+          ),
+        ],
+        extensions: [
+          DebtDueExtension(
+            id: 1,
+            debtId: 1,
+            oldDueDate: null,
+            newDueDate: DateTime(2026, 12, 10),
+            changedAt: DateTime(2026, 11, 6),
+          ),
+        ],
+      );
+
+      final provider = DebtProvider(db);
+      await provider.load();
+      expect(provider.items.length, 2);
+
+      final cleared = await provider.clearAllDebts();
+      expect(cleared, isTrue);
+      expect(provider.items, isEmpty);
+      expect(db.debts, isEmpty);
+      expect(db.payments, isEmpty);
+      expect(db.extensions, isEmpty);
+    });
+  });
+}
+
+class _FakeDebtDbService implements DatabaseService {
+  final List<DebtItem> debts;
+  final List<DebtPayment> payments;
+  final List<DebtDueExtension> extensions;
+
+  _FakeDebtDbService({
+    required this.debts,
+    required this.payments,
+    required this.extensions,
+  });
+
+  @override
+  Future<List<DebtItem>> getDebts() async => List.from(debts);
+
+  @override
+  Future<List<DebtPayment>> getDebtPayments() async => List.from(payments);
+
+  @override
+  Future<List<DebtDueExtension>> getDebtDueExtensions() async =>
+      List.from(extensions);
+
+  @override
+  Future<List<CashTransaction>> getTransactions() async => const [];
+
+  @override
+  Future<List<SavingsTransfer>> getSavingsTransfers() async => const [];
+
+  @override
+  Future<int> clearAllDebts() async {
+    final count = debts.length;
+    payments.clear();
+    extensions.clear();
+    debts.clear();
+    return count;
+  }
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }

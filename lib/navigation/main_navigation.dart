@@ -14,7 +14,10 @@ import '../screens/transactions/add_transaction_screen.dart';
 import '../screens/transactions/recurring_transactions_screen.dart';
 import '../screens/transactions/transactions_screen.dart';
 import '../services/notification_service.dart';
+import '../widgets/app_backdrop.dart';
+import '../widgets/floating_nav_dock.dart';
 import '../widgets/savings_transfer_sheet.dart';
+import '../widgets/scallop_badge.dart';
 
 class MainNavigation extends StatefulWidget {
   const MainNavigation({super.key});
@@ -26,6 +29,8 @@ class MainNavigation extends StatefulWidget {
 class _MainNavigationState extends State<MainNavigation>
     with WidgetsBindingObserver {
   int _currentIndex = 0;
+  late final PageController _pageController = PageController();
+  bool _isAnimatingToPage = false;
 
   @override
   void initState() {
@@ -79,6 +84,7 @@ class _MainNavigationState extends State<MainNavigation>
 
   @override
   void dispose() {
+    _pageController.dispose();
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -94,11 +100,26 @@ class _MainNavigationState extends State<MainNavigation>
   }
 
   final _screens = const [
-    HomeScreen(),
-    TransactionsScreen(),
-    ReportsScreen(),
-    SettingsScreen(),
+    _KeepAlivePage(child: HomeScreen()),
+    _KeepAlivePage(child: TransactionsScreen()),
+    _KeepAlivePage(child: ReportsScreen()),
+    _KeepAlivePage(child: SettingsScreen()),
   ];
+
+  Future<void> _selectTab(int index) async {
+    if (index == _currentIndex) return;
+    setState(() => _currentIndex = index);
+    _isAnimatingToPage = true;
+    try {
+      await _pageController.animateToPage(
+        index,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+      );
+    } finally {
+      _isAnimatingToPage = false;
+    }
+  }
 
   Future<void> _quickAdd() async {
     await HapticFeedback.selectionClick();
@@ -212,51 +233,96 @@ class _MainNavigationState extends State<MainNavigation>
       onPopInvokedWithResult: (didPop, result) {
         if (didPop || _currentIndex == 0) return;
         HapticFeedback.selectionClick();
-        setState(() => _currentIndex = 0);
+        _selectTab(0);
       },
       child: Scaffold(
-        body: SafeArea(
-          top: false,
-          child: IndexedStack(index: _currentIndex, children: _screens),
+        extendBody: true,
+        body: AppBackdropBackground(
+          child: SafeArea(
+            top: false,
+            child: PageView(
+              controller: _pageController,
+              physics: const PageScrollPhysics(),
+              onPageChanged: (index) {
+                if (_isAnimatingToPage || index == _currentIndex) return;
+                HapticFeedback.selectionClick();
+                setState(() => _currentIndex = index);
+              },
+              children: _screens,
+            ),
+          ),
         ),
-        floatingActionButton: _currentIndex == 0
-            ? FloatingActionButton(
-                onPressed: _quickAdd,
-                tooltip: 'Quick Add',
-                child: const Icon(Icons.add_rounded),
-              )
-            : null,
-        bottomNavigationBar: NavigationBar(
+        floatingActionButton: AnimatedSwitcher(
+          duration: const Duration(milliseconds: 200),
+          switchInCurve: Curves.easeOutBack,
+          switchOutCurve: Curves.easeIn,
+          transitionBuilder: (child, animation) => FadeTransition(
+            opacity: animation,
+            child: ScaleTransition(scale: animation, child: child),
+          ),
+          child: _currentIndex == 0
+              ? FloatingActionButton.extended(
+                  key: const ValueKey('home-add-fab'),
+                  onPressed: _quickAdd,
+                  tooltip: 'Quick Add',
+                  shape: const StadiumBorder(),
+                  icon: const Icon(Icons.add_rounded),
+                  label: const Text(
+                    'Add',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                )
+              : const SizedBox.shrink(key: ValueKey('no-fab')),
+        ),
+        bottomNavigationBar: FloatingNavDock(
           selectedIndex: _currentIndex,
-          onDestinationSelected: (value) {
-            HapticFeedback.selectionClick();
-            setState(() => _currentIndex = value);
-          },
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.home_outlined),
-              selectedIcon: Icon(Icons.home_rounded),
+          onSelected: _selectTab,
+          items: const [
+            FloatingNavDockItem(
+              icon: Icons.home_outlined,
+              selectedIcon: Icons.home_rounded,
               label: 'Home',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.receipt_long_outlined),
-              selectedIcon: Icon(Icons.receipt_long_rounded),
+            FloatingNavDockItem(
+              icon: Icons.receipt_long_outlined,
+              selectedIcon: Icons.receipt_long_rounded,
               label: 'Transactions',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.insights_outlined),
-              selectedIcon: Icon(Icons.insights_rounded),
+            FloatingNavDockItem(
+              icon: Icons.insights_outlined,
+              selectedIcon: Icons.insights_rounded,
               label: 'Reports',
             ),
-            NavigationDestination(
-              icon: Icon(Icons.settings_outlined),
-              selectedIcon: Icon(Icons.settings_rounded),
+            FloatingNavDockItem(
+              icon: Icons.settings_outlined,
+              selectedIcon: Icons.settings_rounded,
               label: 'Settings',
             ),
           ],
         ),
       ),
     );
+  }
+}
+
+class _KeepAlivePage extends StatefulWidget {
+  final Widget child;
+
+  const _KeepAlivePage({required this.child});
+
+  @override
+  State<_KeepAlivePage> createState() => _KeepAlivePageState();
+}
+
+class _KeepAlivePageState extends State<_KeepAlivePage>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return widget.child;
   }
 }
 
@@ -279,15 +345,7 @@ class _QuickTile extends StatelessWidget {
   Widget build(BuildContext context) {
     return ListTile(
       onTap: onTap,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: color.withValues(alpha: 0.11),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Icon(icon, color: color),
-      ),
+      leading: ScallopBadge(icon: icon, color: color, size: 44, iconSize: 20),
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
       trailing: const Icon(Icons.chevron_right_rounded),
     );

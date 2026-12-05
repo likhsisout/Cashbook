@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
+import '../../widgets/app_backdrop.dart';
 import 'app_colors.dart';
 
 class AppTheme {
@@ -8,6 +10,7 @@ class AppTheme {
   static ThemeData lightTheme({
     required Color seed,
     ColorScheme? dynamicScheme,
+    AppBackdrop backdrop = AppBackdrop.mist,
   }) {
     final scheme =
         (dynamicScheme ??
@@ -25,12 +28,14 @@ class AppTheme {
       background: AppColors.lightBackground,
       card: AppColors.lightCard,
       dark: false,
+      backdrop: backdrop,
     );
   }
 
   static ThemeData darkTheme({
     required Color seed,
     ColorScheme? dynamicScheme,
+    AppBackdrop backdrop = AppBackdrop.mist,
   }) {
     final scheme =
         (dynamicScheme ??
@@ -48,6 +53,7 @@ class AppTheme {
       background: AppColors.darkBackground,
       card: AppColors.darkCard,
       dark: true,
+      backdrop: backdrop,
     );
   }
 
@@ -56,29 +62,53 @@ class AppTheme {
     required Color background,
     required Color card,
     required bool dark,
+    required AppBackdrop backdrop,
   }) {
+    final hasGradient = backdrop != AppBackdrop.plain;
+    final cardSurface = hasGradient
+        ? (dark
+              ? const Color(0xFF151B19).withValues(alpha: 0.86)
+              : Colors.white.withValues(alpha: 0.88))
+        : card;
+    final cardBorder = hasGradient
+        ? (dark
+              ? Colors.white.withValues(alpha: 0.08)
+              : Colors.white.withValues(alpha: 0.70))
+        : (dark
+              ? Colors.white.withValues(alpha: 0.06)
+              : Colors.black.withValues(alpha: 0.04));
+
     final theme = ThemeData(
       useMaterial3: true,
       colorScheme: scheme,
-      scaffoldBackgroundColor: background,
+      scaffoldBackgroundColor: hasGradient ? Colors.transparent : background,
+      extensions: [AppBackdropTheme(backdrop: backdrop)],
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: _BackdropPageTransitionsBuilder(),
+          TargetPlatform.iOS: _BackdropPageTransitionsBuilder(),
+          TargetPlatform.linux: _BackdropPageTransitionsBuilder(),
+          TargetPlatform.macOS: _BackdropPageTransitionsBuilder(),
+          TargetPlatform.windows: _BackdropPageTransitionsBuilder(),
+        },
+      ),
       cardTheme: CardThemeData(
         elevation: 0,
-        color: card,
+        color: cardSurface,
         margin: EdgeInsets.zero,
         shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(22),
-          side: BorderSide(
-            color: dark
-                ? Colors.white.withValues(alpha: 0.06)
-                : Colors.black.withValues(alpha: 0.04),
-          ),
+          borderRadius: BorderRadius.circular(26),
+          side: BorderSide(color: cardBorder),
         ),
       ),
       appBarTheme: AppBarTheme(
-        backgroundColor: background,
+        backgroundColor: hasGradient ? Colors.transparent : background,
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
+        systemOverlayStyle: dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
       ),
       navigationBarTheme: NavigationBarThemeData(
         height: 68,
@@ -130,7 +160,7 @@ class AppTheme {
               ? Colors.white.withValues(alpha: 0.06)
               : Colors.black.withValues(alpha: 0.05),
         ),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: const StadiumBorder(),
         labelStyle: const TextStyle(fontWeight: FontWeight.w600),
       ),
       filledButtonTheme: FilledButtonThemeData(
@@ -138,10 +168,8 @@ class AppTheme {
           backgroundColor: scheme.primary,
           foregroundColor: scheme.onPrimary,
           elevation: 0,
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 15),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 15),
+          shape: const StadiumBorder(),
           textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
@@ -201,6 +229,29 @@ class AppTheme {
       labelLarge: apply(base.labelLarge),
       labelMedium: apply(base.labelMedium),
       labelSmall: apply(base.labelSmall),
+    );
+  }
+}
+
+class _BackdropPageTransitionsBuilder extends PageTransitionsBuilder {
+  const _BackdropPageTransitionsBuilder();
+
+  static const _delegate = FadeForwardsPageTransitionsBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    return _delegate.buildTransitions(
+      route,
+      context,
+      animation,
+      secondaryAnimation,
+      AppBackdropBackground(child: child),
     );
   }
 }

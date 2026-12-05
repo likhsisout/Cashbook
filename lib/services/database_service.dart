@@ -541,6 +541,15 @@ class DatabaseService {
     return db.delete('debts', where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<int> clearAllDebts() async {
+    final db = await database;
+    return db.transaction((txn) async {
+      await txn.delete('debt_payments');
+      await txn.delete('debt_due_extensions');
+      return txn.delete('debts');
+    });
+  }
+
   Future<List<DebtPayment>> getDebtPayments() async {
     final db = await database;
     final rows = await db.query('debt_payments', orderBy: 'date DESC, id DESC');

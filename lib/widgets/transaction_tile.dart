@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/theme/app_colors.dart';
 import '../utils/category_icon.dart';
 import '../utils/money_formatter.dart';
+import 'scallop_badge.dart';
 
 class TransactionTile extends StatelessWidget {
   final String title;
@@ -37,18 +38,11 @@ class TransactionTile extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Icon(
-                  CategoryIcon.forName(category, isIncome: isIncome),
-                  color: color,
-                  size: 20,
-                ),
+              ScallopBadge(
+                icon: CategoryIcon.forName(category, isIncome: isIncome),
+                color: color,
+                size: 44,
+                iconSize: 20,
               ),
               const SizedBox(width: 12),
               Expanded(

@@ -5,7 +5,10 @@ import '../../core/constants/app_info.dart';
 import '../../providers/cloud_sync_provider.dart';
 import '../../providers/security_provider.dart';
 import '../../providers/settings_provider.dart';
+import '../../widgets/scallop_badge.dart';
 import '../../widgets/update_checker_modal.dart';
+import '../debt/debt_screen.dart';
+import '../savings/savings_screen.dart';
 import '../transactions/recurring_transactions_screen.dart';
 import 'about_screen.dart';
 import 'appearance_screen.dart';
@@ -66,8 +69,50 @@ class SettingsScreen extends StatelessWidget {
         ),
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+        padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
         children: [
+          Row(
+            children: [
+              Expanded(
+                child: _FeatureShortcutTile(
+                  icon: Icons.savings_rounded,
+                  label: 'Savings',
+                  colors: const [Color(0xFF0EA5E9), Color(0xFF2563EB)],
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const SavingsScreen()),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _FeatureShortcutTile(
+                  icon: Icons.handshake_rounded,
+                  label: 'Debts',
+                  colors: const [Color(0xFF10B981), Color(0xFF0F766E)],
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const DebtScreen()),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: _FeatureShortcutTile(
+                  icon: Icons.autorenew_rounded,
+                  label: 'Recurring',
+                  colors: const [Color(0xFF8B5CF6), Color(0xFF4F46E5)],
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const RecurringTransactionsScreen(),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
           const _SectionLabel('Appearance'),
           const SizedBox(height: 8),
           _CardGroup(
@@ -466,14 +511,73 @@ class _SettingsIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: 42,
-      height: 42,
-      decoration: BoxDecoration(
-        color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.09),
-        borderRadius: BorderRadius.circular(14),
+    return ScallopBadge(
+      icon: icon,
+      color: Theme.of(context).colorScheme.primary,
+      size: 42,
+      iconSize: 19,
+    );
+  }
+}
+
+class _FeatureShortcutTile extends StatelessWidget {
+  final IconData icon;
+  final String label;
+  final List<Color> colors;
+  final VoidCallback onTap;
+
+  const _FeatureShortcutTile({
+    required this.icon,
+    required this.label,
+    required this.colors,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      borderRadius: BorderRadius.circular(22),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(22),
+        child: Ink(
+          height: 98,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: colors,
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                ScallopBadge(
+                  icon: icon,
+                  color: Colors.white,
+                  size: 36,
+                  iconSize: 18,
+                ),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
       ),
-      child: Icon(icon, size: 20),
     );
   }
 }

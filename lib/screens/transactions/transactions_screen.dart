@@ -17,6 +17,7 @@ import '../../providers/savings_provider.dart';
 import '../../providers/transaction_provider.dart';
 import '../../services/statement_export_service.dart';
 import '../../widgets/savings_transfer_sheet.dart';
+import '../../widgets/scrolling_subtitle.dart';
 import '../../widgets/transaction_tile.dart';
 import '../debt/debt_screen.dart';
 import '../savings/savings_screen.dart';
@@ -514,7 +515,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               style: TextStyle(fontWeight: FontWeight.w800),
             ),
             const SizedBox(height: 2),
-            Text(
+            ScrollingSubtitle(
               'Cash, savings and debt activity',
               style: Theme.of(context).textTheme.bodySmall,
             ),
@@ -547,9 +548,15 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
               _searchOpen ? Icons.close_rounded : Icons.search_rounded,
             ),
           ),
-          IconButton.filled(
+          IconButton.filledTonal(
             tooltip: 'Quick Add',
             onPressed: _openQuickAdd,
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.14),
+              foregroundColor: Theme.of(context).colorScheme.primary,
+            ),
             icon: const Icon(Icons.add_rounded),
           ),
           const SizedBox(width: 12),
@@ -565,7 +572,7 @@ class _TransactionsScreenState extends State<TransactionsScreen> {
         },
         child: ListView(
           keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 24),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 116),
           children: [
             AnimatedSwitcher(
               duration: const Duration(milliseconds: 180),

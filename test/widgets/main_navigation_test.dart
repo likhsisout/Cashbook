@@ -17,6 +17,7 @@ import 'package:cashbook/providers/savings_provider.dart';
 import 'package:cashbook/providers/security_provider.dart';
 import 'package:cashbook/providers/settings_provider.dart';
 import 'package:cashbook/providers/transaction_provider.dart';
+import 'package:cashbook/widgets/floating_nav_dock.dart';
 import 'package:cashbook/services/database_service.dart';
 import 'package:cashbook/services/google_cloud_sync_service.dart';
 
@@ -113,6 +114,7 @@ void main() {
 
     await tester.pumpAndSettle();
 
+    expect(find.byType(FloatingNavDock), findsOneWidget);
     expect(find.text('Home'), findsOneWidget);
     expect(find.text('Transactions'), findsOneWidget);
     expect(find.text('Reports'), findsOneWidget);
@@ -137,6 +139,11 @@ void main() {
     await tester.tap(find.text('Home'));
     await tester.pumpAndSettle();
     expect(find.byType(FloatingActionButton), findsOneWidget);
+
+    // Swipe left from Home to Transactions
+    await tester.drag(find.byType(PageView), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsNothing);
   });
 }
 

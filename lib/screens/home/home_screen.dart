@@ -14,6 +14,8 @@ import '../../providers/transaction_provider.dart';
 import '../../utils/money_formatter.dart';
 import '../../services/app_update_service.dart';
 import '../../widgets/book_picker_sheet.dart';
+import '../../widgets/scallop_badge.dart';
+import '../../widgets/section_header.dart';
 import '../../widgets/transaction_tile.dart';
 import '../../widgets/update_popup_dialog.dart';
 import '../debt/debt_screen.dart';
@@ -326,7 +328,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ]);
         },
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 110),
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 148),
           children: [
             // Unified Book Hero Card
             _BookHeroCard(
@@ -342,47 +344,50 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 14),
 
             // Compact 2-Column Glance Strip (Savings & Debt)
-            Row(
-              children: [
-                Expanded(
-                  child: _GlanceCard(
-                    icon: Icons.savings_outlined,
-                    label: 'Savings',
-                    value: settings.hideBalance
-                        ? '••••'
-                        : MoneyFormatter.currency(savingsBalance),
-                    color: AppSemanticColors.savings(context),
-                    onTap: () => Navigator.push<void>(
-                      context,
-                      MaterialPageRoute(builder: (_) => const SavingsScreen()),
+            IntrinsicHeight(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Expanded(
+                    child: _GlanceCard(
+                      icon: Icons.savings_outlined,
+                      label: 'Savings',
+                      value: settings.hideBalance
+                          ? '••••'
+                          : MoneyFormatter.currency(savingsBalance),
+                      color: AppSemanticColors.savings(context),
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(builder: (_) => const SavingsScreen()),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: _GlanceCard(
-                    icon: Icons.handshake_outlined,
-                    label: 'Debt',
-                    value: settings.hideBalance
-                        ? '••••'
-                        : (debts.totalYouOwe > 0
-                            ? '-${MoneyFormatter.currency(debts.totalYouOwe)}'
-                            : (debts.totalOwedToYou > 0
-                                ? '+${MoneyFormatter.currency(debts.totalOwedToYou)}'
-                                : '৳0')),
-                    color: debts.totalYouOwe > 0
-                        ? scheme.error
-                        : scheme.primary,
-                    subtitle: debts.overdueCount > 0
-                        ? '${debts.overdueCount} overdue'
-                        : (debts.openCount > 0 ? '${debts.openCount} open' : null),
-                    onTap: () => Navigator.push<void>(
-                      context,
-                      MaterialPageRoute(builder: (_) => const DebtScreen()),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _GlanceCard(
+                      icon: Icons.handshake_outlined,
+                      label: 'Debt',
+                      value: settings.hideBalance
+                          ? '••••'
+                          : (debts.totalYouOwe > 0
+                              ? '-${MoneyFormatter.currency(debts.totalYouOwe)}'
+                              : (debts.totalOwedToYou > 0
+                                  ? '+${MoneyFormatter.currency(debts.totalOwedToYou)}'
+                                  : '৳0')),
+                      color: debts.totalYouOwe > 0
+                          ? scheme.error
+                          : scheme.primary,
+                      subtitle: debts.overdueCount > 0
+                          ? '${debts.overdueCount} overdue'
+                          : (debts.openCount > 0 ? '${debts.openCount} open' : null),
+                      onTap: () => Navigator.push<void>(
+                        context,
+                        MaterialPageRoute(builder: (_) => const DebtScreen()),
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
 
             if (debts.nextAttentionDebt != null) ...[
@@ -401,28 +406,16 @@ class _HomeScreenState extends State<HomeScreen> {
             const SizedBox(height: 20),
 
             // Activity Feed Header
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    '$activeBookTitle Activity',
-                    style: theme.textTheme.titleMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+            SectionHeader(
+              title: '$activeBookTitle Activity',
+              onViewAll: () => Navigator.push<void>(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const TransactionsScreen(),
                 ),
-                TextButton(
-                  onPressed: () => Navigator.push<void>(
-                    context,
-                    MaterialPageRoute(
-                      builder: (_) => const TransactionsScreen(),
-                    ),
-                  ),
-                  child: const Text('See all'),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 10),
 
             // Activity List
             if (bookTransactions.isEmpty)
@@ -811,14 +804,11 @@ class _GlanceCard extends StatelessWidget {
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 32,
-                    height: 32,
-                    decoration: BoxDecoration(
-                      color: color.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: Icon(icon, color: color, size: 17),
+                  ScallopBadge(
+                    icon: icon,
+                    color: color,
+                    size: 36,
+                    iconSize: 17,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -912,18 +902,11 @@ class _DebtReminderCard extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
           child: Row(
             children: [
-              Container(
-                width: 34,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: 0.10),
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Icon(
-                  overdue ? Icons.warning_amber_rounded : Icons.schedule_rounded,
-                  color: color,
-                  size: 18,
-                ),
+              ScallopBadge(
+                icon: overdue ? Icons.warning_amber_rounded : Icons.schedule_rounded,
+                color: color,
+                size: 38,
+                iconSize: 18,
               ),
               const SizedBox(width: 10),
               Expanded(

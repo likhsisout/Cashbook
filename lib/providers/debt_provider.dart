@@ -401,6 +401,20 @@ class DebtProvider extends ChangeNotifier {
     }
   }
 
+  Future<bool> clearAllDebts() async {
+    if (_items.isEmpty) return true;
+
+    try {
+      await _databaseService.clearAllDebts();
+      await load();
+      return true;
+    } catch (_) {
+      _errorMessage = 'Could not clear debts.';
+      notifyListeners();
+      return false;
+    }
+  }
+
   Future<bool> addPayment({
     required DebtItem debt,
     required int amount,
